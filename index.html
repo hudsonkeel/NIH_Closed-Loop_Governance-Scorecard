@@ -1,0 +1,610 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NIH Closed-Loop Governance Scorecard (Prototype v9)</title>
+  <style>
+    :root { --b:#e6e6e6; --bg:#ffffff; --muted:#666; --card:#fff; --shadow: 0 10px 26px rgba(0,0,0,.07); }
+    body { font-family: system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif; margin: 22px; background: var(--bg); color:#111; }
+    h1 { font-size: 20px; margin: 0 0 6px 0; }
+    h2 { font-size: 14px; margin: 0; }
+    .muted { color: var(--muted); }
+    .row { display:flex; gap: 14px; flex-wrap: wrap; align-items: stretch; }
+    .card { border: 1px solid var(--b); border-radius: 14px; padding: 14px; background: var(--card); box-shadow: var(--shadow); }
+    .kpi { display:flex; gap: 12px; flex-wrap: wrap; align-items: stretch; margin-top: 12px; }
+    .kpi .box { border:1px solid var(--b); border-radius: 12px; padding:10px 12px; min-width: 170px; background:#fff; }
+    .kpi .big { font-size: 26px; font-weight: 750; margin-top: 2px; }
+    .pill { display:inline-block; padding: 2px 8px; border-radius: 999px; border:1px solid var(--b); font-size:12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #eee; padding: 8px; text-align: left; font-size: 13px; vertical-align: top; }
+    th { background: #fafafa; position: sticky; top: 0; z-index: 1; }
+    select { padding: 6px 8px; border-radius: 10px; border:1px solid #cfcfcf; font-size: 13px; }
+    .controls { display:flex; gap:10px; flex-wrap: wrap; align-items: center; }
+    .btn { cursor:pointer; border:1px solid #cfcfcf; background:#fff; padding:8px 10px; border-radius: 12px; }
+    .btn:hover { background:#f6f6f6; }
+    .small { font-size: 12px; }
+    .right { text-align:right; }
+    .noShadow { box-shadow:none; }
+    ul { margin: 8px 0 0 18px; padding:0; }
+    .grid3 { display:grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 10px; }
+
+    /* ===== Executive bar (fixed direction + true scale ticks) ===== */
+    .scorebar-wrap{ margin-top:18px; }
+    .scorebar{
+      position: relative;
+      height: 14px;
+      border-radius: 999px;
+      border: 1px solid var(--b);
+      overflow: visible;
+
+      /* ✅ Correct direction: red (bad) → yellow → green (ideal) */
+      background: linear-gradient(90deg,
+        #ffdddd 0%,
+        #fff3cd 55%,
+        #d6f5d6 100%);
+    }
+    .marker{
+      position:absolute;
+      top:-20px;
+      width: 4px;
+      height: 40px;
+      background:#111;
+      left: 0%;
+      transform: translateX(-50%);
+      border-radius: 2px;
+      z-index: 5;
+      pointer-events:none;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.9);
+    }
+    .marker:after{
+      content:"";
+      position:absolute;
+      top:0px;
+      left:-6px;
+      width: 0; height: 0;
+      border-left: 8px solid transparent;
+      border-right: 8px solid transparent;
+      border-top: 10px solid #111;
+    }
+    .markerLabel{
+      position:absolute;
+      top:-28px;
+      left:50%;
+      transform:translateX(-50%);
+      background:#111;
+      color:#fff;
+      font-size:11px;
+      padding:2px 6px;
+      border-radius:8px;
+      white-space:nowrap;
+    }
+    .tick{
+      position:absolute;
+      top: 20px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .tick span{ background: rgba(255,255,255,.85); padding: 0 4px; border-radius: 6px; }
+    .threshold{
+      position:absolute;
+      top:-2px;
+      width:2px;
+      height:18px;
+      background: rgba(0,0,0,.2);
+      transform: translateX(-50%);
+    }
+    .scorebar-legend{
+      display:flex;
+      justify-content:space-between;
+      margin-top: 28px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <h1>NIH Closed-Loop Hydronic Program — Governance Scorecard (Prototype v9)</h1>
+  <div class="muted small">VOL-style executive snapshot + ranked technician action queue (sample data embedded; marker + labels now match the score; red→green direction fixed).</div>
+
+  <!-- Executive scorecard -->
+  <div class="card" style="margin-top:14px;">
+    <div class="row" style="justify-content:space-between; align-items:flex-start;">
+      <div style="flex:1; min-width:360px;">
+        <h2>Executive Integrity Scorecard</h2>
+<div class="scorebar-wrap">
+          <div class="scorebar" id="scoreBar">
+            <!-- threshold at 80 -->
+            <div class="threshold" style="left:80%"></div>
+
+            <div class="marker" id="scoreMarker">
+              <div id="markerLabel" class="markerLabel mono">—</div>
+            </div>
+
+            <div class="tick" style="left:0%"><span>0</span></div>
+            <div class="tick" style="left:50%"><span>50</span></div>
+            <div class="tick" style="left:80%"><span>80</span></div>
+            <div class="tick" style="left:100%"><span>100</span></div>
+          </div>
+
+          <div class="scorebar-legend">
+            <span>0 (critical)</span>
+            <span>100 (ideal)</span>
+          </div>
+        </div>
+
+        <div class="kpi">
+          <div class="box">
+            <div class="small muted">Campus Integrity Index</div>
+            <div class="big"><span id="campusScore">—</span> <span class="small muted">/100</span></div>
+            <div class="small muted">Trend: <span id="trendArrow">—</span> <span id="campusTrend">—</span></div>
+          </div>
+          <div class="box">
+            <div class="small muted">Priority Distribution</div>
+            <div class="big" id="dist">—</div>
+            <div class="small muted">P1 / P2 / P3 / P4</div>
+          </div>
+          <div class="box">
+            <div class="small muted">Remediation Load (est.)</div>
+            <div class="big" id="remLoad">—</div>
+            <div class="small muted">hrs per month</div>
+          </div>
+        </div>
+
+        <div class="muted small" style="margin-top:12px;">
+          Overall health (0 = failing / 100 = ideal) rolled up across loops using exposure-weighted integrity and trend behavior.
+        </div>
+
+      </div>
+
+      <div style="min-width:320px; flex:1;">
+        <div class="controls" style="justify-content:flex-end;">
+          <button class="btn" onclick="recalc()">Recalculate</button>
+          <label class="small muted">View:</label>
+          <select id="groupBy" onchange="render()">
+            <option value="campus">Campus (roll-up)</option>
+            <option value="area">By Area</option>
+            <option value="tech">Tech Actions</option>
+          </select>
+        </div>
+
+        <div class="card noShadow" style="border-style:dashed; margin-top:10px;">
+          <div class="small muted"><b>Interpretation</b></div>
+          <ul class="small muted">
+            <li><b>Green (80–100):</b> stable; routine cadence dominates.</li>
+            <li><b>Yellow (50–80):</b> mixed stability; action queue becomes the operational focus.</li>
+            <li><b>Red (0–50):</b> escalating risk; Tier 3 exceptions dominate capacity.</li>
+          </ul>
+        </div>
+
+        <div class="card noShadow" style="border-style:dashed; margin-top:10px;">
+          <div class="small muted"><b>Model transparency (conservative)</b></div>
+          <ul class="small muted">
+            <li>Severity is only credited when outside target/advisory envelopes.</li>
+            <li>Velocity and correlation only increase risk (never decrease).</li>
+            <li>Campus roll-up uses exposure weighting to prioritize mission impact.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content -->
+  <div class="row" style="margin-top:14px;">
+    <div class="card" style="flex:1; min-width:340px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+        <div>
+          <div style="font-weight:700;">Focus Panel</div>
+          <div class="small muted">For operations value, default to <b>Tech Actions</b>.</div>
+        </div>
+        <div class="small muted">Sample data embedded</div>
+      </div>
+      <div id="focusPanel" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card" style="flex:2; min-width:760px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+        <div>
+          <div style="font-weight:700;">Loop Table (ranked by Action Priority Index)</div>
+          <div class="small muted">API = Condition × Velocity × Correlation × Exposure. Health = 100 − min(100, Condition×Velocity×Correlation).</div>
+        </div>
+        <div class="small muted">Starter envelopes editable in JS config.</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Area</th>
+            <th>Loop</th>
+            <th class="right">Health</th>
+            <th class="right">API</th>
+            <th>Priority</th>
+            <th>Primary trigger</th>
+            <th class="right">pH</th>
+            <th class="right">Iron</th>
+            <th class="right">Turb</th>
+            <th class="right">Cond</th>
+            <th class="right">Inhib</th>
+            <th class="right">ΔP</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="small muted" style="margin-top:8px;">
+        Note: conductivity baseline uses a typical Bethesda-area makeup placeholder; production uses per-loop baseline.
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ========= CONFIG ========= */
+const WEIGHTS = { pH:20, inhib:15, glycol:15, iron:20, turb:10, cond:10, filt:10 };
+const SEV_FACTOR = { 0:0.0, 1:0.25, 2:0.60, 3:1.00 };
+const VI_MULT = { stable:1.0, drift:1.2, accel:1.4 };
+const CI_MULT = { none:1.0, correlated:1.25 };
+const OE_MULT = { low:1.0, med:1.1, high:1.25 };
+
+const ENV = {
+  pH: { target:[8.5,9.5], adv:[8.2,9.8], actionLow:8.2, escLow:8.0, escHigh:10.0 },
+  inhibPct: { target:[90,110], adv:[80,120], action:[70,130], escLow:70 },
+  iron: { targetMax:0.5, advMax:1.0, actionMax:3.0, escAbove:3.0 },
+  turb: { targetMax:1.0, advMax:3.0, actionMax:5.0, escAbove:5.0 },
+  cond: { baseline:393, advPct:10, actionPct:15, escPct:20 }
+};
+
+function priority(api, hasEsc){
+  if (hasEsc || api >= 90) return "P1";
+  if (api >= 40) return "P2";
+  if (api >= 15) return "P3";
+  return "P4";
+}
+function estimateRemHours(pri){
+  if (pri === "P1") return 6;
+  if (pri === "P2") return 2.5;
+  if (pri === "P3") return 0.7;
+  return 0.1;
+}
+
+/* ========= SAMPLE DATA (embedded) ========= */
+let LOOPS = [
+  { area:"Clinical Core", loop:"Bldg 10 — CHW Sec Loop 3", exposure:"high",
+    r:{ pH:7.95, iron:3.40, turb:5.6, cond:360, inhib:72, dp:"rapid" }, d:{ pH:-0.22, iron:+0.70, turb:+1.4, cond:-28, inhib:-11 } },
+
+  { area:"Clinical Core", loop:"Bldg 10 — HHW Reheat Loop 2", exposure:"high",
+    r:{ pH:8.10, iron:2.20, turb:4.3, cond:350, inhib:78, dp:"rapid" }, d:{ pH:-0.18, iron:+0.45, turb:+0.9, cond:-30, inhib:-9 } },
+
+  { area:"Clinical Core", loop:"Bldg 9 — CHW Loop 1", exposure:"med",
+    r:{ pH:8.25, iron:1.20, turb:3.2, cond:420, inhib:84, dp:"rising" }, d:{ pH:-0.12, iron:+0.25, turb:+0.6, cond:+22, inhib:-6 } },
+
+  { area:"Research West", loop:"Bldg 35 — HHW Reheat Loop 1", exposure:"med",
+    r:{ pH:8.30, iron:1.10, turb:2.9, cond:410, inhib:82, dp:"rising" }, d:{ pH:-0.08, iron:+0.18, turb:+0.4, cond:+15, inhib:-5 } },
+
+  { area:"Research West", loop:"Bldg 50 — Glycol Loop 2", exposure:"high",
+    r:{ pH:8.05, iron:1.70, turb:4.1, cond:355, inhib:74, dp:"rapid" }, d:{ pH:-0.16, iron:+0.35, turb:+0.8, cond:-26, inhib:-10 } },
+
+  { area:"Research West", loop:"Bldg 50 — CHW Tertiary Loop 7", exposure:"med",
+    r:{ pH:8.35, iron:0.90, turb:2.1, cond:392, inhib:86, dp:"stable" }, d:{ pH:-0.06, iron:+0.14, turb:+0.3, cond:+2, inhib:-4 } },
+
+  { area:"Animal Support", loop:"Bldg 12 — Process CHW Loop", exposure:"high",
+    r:{ pH:8.55, iron:0.65, turb:1.6, cond:395, inhib:92, dp:"stable" }, d:{ pH:-0.03, iron:+0.10, turb:+0.2, cond:+5, inhib:-2 } },
+
+  { area:"Animal Support", loop:"Bldg 14 — HHW Perimeter Loop", exposure:"med",
+    r:{ pH:8.20, iron:1.40, turb:3.5, cond:435, inhib:80, dp:"rising" }, d:{ pH:-0.10, iron:+0.25, turb:+0.5, cond:+30, inhib:-6 } },
+
+  { area:"Admin East", loop:"Bldg 26 — HHW Preheat Loop", exposure:"low",
+    r:{ pH:8.28, iron:0.95, turb:2.8, cond:430, inhib:90, dp:"stable" }, d:{ pH:-0.07, iron:+0.18, turb:+0.4, cond:+25, inhib:-3 } },
+
+  { area:"Central Support", loop:"Bldg 31 — Specialty Cooling Loop", exposure:"med",
+    r:{ pH:8.05, iron:1.10, turb:3.8, cond:345, inhib:70, dp:"rapid" }, d:{ pH:-0.20, iron:+0.30, turb:+0.9, cond:-32, inhib:-12 } },
+];
+
+/* ========= SEVERITY ========= */
+function sevPH(v){
+  const {target, adv, actionLow, escLow, escHigh} = ENV.pH;
+  if (v < escLow || v > escHigh) return 3;
+  if (v < actionLow || v > adv[1]) return 2;
+  if (v < adv[0] || v > target[1]) return 1;
+  return 0;
+}
+function sevInhib(pct){
+  const e = ENV.inhibPct;
+  if (pct < e.escLow) return 3;
+  if (pct < e.action[0] || pct > e.action[1]) return 2;
+  if (pct < e.adv[0] || pct > e.adv[1]) return 1;
+  return 0;
+}
+function sevIron(ppm){
+  const e = ENV.iron;
+  if (ppm > e.escAbove) return 3;
+  if (ppm > e.actionMax) return 2;
+  if (ppm > e.advMax) return 1;
+  if (ppm > e.targetMax) return 1;
+  return 0;
+}
+function sevTurb(ntu){
+  const e = ENV.turb;
+  if (ntu > e.escAbove) return 3;
+  if (ntu > e.actionMax) return 2;
+  if (ntu > e.advMax) return 1;
+  if (ntu > e.targetMax) return 1;
+  return 0;
+}
+function sevCond(cond){
+  const baseline = ENV.cond.baseline;
+  const pct = Math.abs((cond - baseline) / baseline) * 100;
+  if (pct >= ENV.cond.escPct) return 3;
+  if (pct >= ENV.cond.actionPct) return 2;
+  if (pct >= ENV.cond.advPct) return 1;
+  return 0;
+}
+function sevFilt(dp){
+  if (dp === "bypass" || dp === "clogged") return 3;
+  if (dp === "rapid") return 2;
+  if (dp === "rising") return 1;
+  return 0;
+}
+function computeCS(sev){
+  let cs = 0;
+  cs += WEIGHTS.pH    * SEV_FACTOR[sev.pH];
+  cs += WEIGHTS.inhib * SEV_FACTOR[sev.inhib];
+  cs += WEIGHTS.glycol* SEV_FACTOR[sev.glycol];
+  cs += WEIGHTS.iron  * SEV_FACTOR[sev.iron];
+  cs += WEIGHTS.turb  * SEV_FACTOR[sev.turb];
+  cs += WEIGHTS.cond  * SEV_FACTOR[sev.cond];
+  cs += WEIGHTS.filt  * SEV_FACTOR[sev.filt];
+  return cs;
+}
+
+/* ========= VELOCITY + CORRELATION ========= */
+function inferVelocity(loop){
+  const d = loop.d;
+  let accel = 0, drift = 0;
+  if (d.pH <= -0.15) accel++; else if (d.pH <= -0.05) drift++;
+  if (d.iron >= 0.5) accel++; else if (d.iron >= 0.15) drift++;
+  if (d.turb >= 1.0) accel++; else if (d.turb >= 0.3) drift++;
+  if (d.inhib <= -10) accel++; else if (d.inhib <= -4) drift++;
+  if (accel >= 2) return "accel";
+  if (accel === 1 || drift >= 2) return "drift";
+  return "stable";
+}
+function inferCorrelation(loop){
+  const d = loop.d;
+  const pHdown = d.pH < -0.05;
+  const ironUp = d.iron > 0.15;
+  const inhibDown = d.inhib < -6;
+  if (pHdown && ironUp) return "correlated";
+  if (inhibDown && (d.cond < -15)) return "correlated";
+  if (loop.r.dp === "rapid" && d.turb > 0.5) return "correlated";
+  return "none";
+}
+function primaryTrigger(loop, sev, vel, corr){
+  if (corr === "correlated" && loop.d.pH < 0 && loop.d.iron > 0) return "Correlated drift: pH ↓ + iron ↑";
+  if (sev.inhib >= 2 && sev.cond >= 2) return "Dilution/makeup signature: inhibitor loss + conductivity shift";
+  if (sev.turb >= 2 && sev.filt >= 2) return "Particulate + filtration abnormal loading";
+  if (vel === "accel") return "Velocity trigger: accelerating drift";
+  if (Object.values(sev).some(v=>v===3)) return "Escalation threshold exceeded";
+  if (Object.values(sev).some(v=>v===2)) return "Action-level deviation";
+  if (Object.values(sev).some(v=>v===1)) return "Advisory drift";
+  return "Stable within envelope";
+}
+
+/* ========= ACTION OUTPUTS ========= */
+function actionStack(loopRow){
+  const sev = loopRow.sev;
+  const vel = loopRow.vel;
+  const corr = loopRow.corr;
+  const actions = { immediate:[], cycle:[], preventive:[] };
+
+  const pHbad = sev.pH >= 2;
+  const ironBad = sev.iron >= 2;
+  const inhibBad = sev.inhib >= 2;
+  const turbBad = sev.turb >= 2;
+  const condBad = sev.cond >= 2;
+  const filtBad = sev.filt >= 2;
+
+  if (Object.values(sev).some(v=>v===3) || (vel==="accel" && corr==="correlated")){
+    actions.immediate.push("Escalate: Tier 3 exception cadence (weekly until stabilized).");
+  }
+  if (pHbad){
+    actions.immediate.push("Verify sample + retest pH; check for makeup, leak, or air ingress.");
+    actions.cycle.push("Adjust buffering/inhibitor per approved chemistry family; document dose + retest within 72 hrs.");
+    actions.preventive.push("Inspect expansion tank / air separator; confirm makeup isolation; capture recent maintenance notes.");
+  }
+  if (ironBad || turbBad){
+    actions.immediate.push("Inspect strainers; confirm filtration operating; record ΔP; change media if abnormal.");
+    actions.cycle.push("If solids persist: deploy higher-efficiency temporary filtration for recovery.");
+    actions.preventive.push("Trend iron + turbidity; require decline across 2–3 cycles before returning to normal cadence.");
+  }
+  if (filtBad){
+    actions.immediate.push("Check for bypass/valve position; restore continuous polishing; verify flow path.");
+    actions.cycle.push("Set maintenance interval based on observed loading; log changeout frequency as KPI.");
+  }
+  if (inhibBad && condBad){
+    actions.immediate.push("Investigate dilution/makeup: inspect makeup valve/backflow, PRV, and known leak points.");
+    actions.cycle.push("Re-establish inhibitor to target after source corrected; verify within 1–2 weeks.");
+    actions.preventive.push("Flag loop for follow-up after HVAC maintenance events that introduce fresh water.");
+  }
+  if (vel==="drift" && actions.immediate.length===0){
+    actions.cycle.push("Trend watch: add mid-cycle verification sample until slope stabilizes.");
+  }
+  if (vel==="accel"){
+    actions.immediate.push("Velocity trigger: shorten interval; treat as exception route item until trend flattens.");
+  }
+  for (const k of ["immediate","cycle","preventive"]){
+    actions[k] = [...new Set(actions[k])].slice(0,3);
+  }
+  return actions;
+}
+
+/* ========= CORE CALCS ========= */
+let computed = [];
+
+function setMarker(score){
+  const pct = Math.max(0, Math.min(100, score));
+  const marker = document.getElementById("scoreMarker");
+  const label = document.getElementById("markerLabel");
+  if (label) label.textContent = pct.toFixed(1);
+  marker.style.left = pct + "%";
+}
+
+function trendArrow(rows){
+  const n = rows.length || 1;
+  const accel = rows.filter(r=>r.vel==="accel").length;
+  const drift = rows.filter(r=>r.vel==="drift").length;
+  const idx = (accel*2 + drift*1)/n;
+  if (idx >= 1.0) return {sym:"↓↓", label:"Peril (accelerating drift)"};
+  if (idx >= 0.6) return {sym:"↓", label:"Deteriorating (drift signals)"};
+  if (idx >= 0.25) return {sym:"→", label:"Mixed (watch list active)"};
+  return {sym:"↑", label:"Improving / stable"};
+}
+
+function recalc(){
+  computed = LOOPS.map(L => {
+    const sev = {
+      pH: sevPH(L.r.pH),
+      inhib: sevInhib(L.r.inhib),
+      glycol: 0,
+      iron: sevIron(L.r.iron),
+      turb: sevTurb(L.r.turb),
+      cond: sevCond(L.r.cond),
+      filt: sevFilt(L.r.dp)
+    };
+    const CS = computeCS(sev);
+    const vel = inferVelocity(L);
+    const corr = inferCorrelation(L);
+    const VI = VI_MULT[vel];
+    const CI = CI_MULT[corr];
+    const OE = OE_MULT[L.exposure];
+
+    const risk = Math.min(100, CS * VI * CI);
+    const health = 100 - risk;
+    const api = CS * VI * CI * OE;
+
+    const hasEsc = Object.values(sev).some(v=>v===3);
+    const pri = priority(api, hasEsc);
+
+    const trig = primaryTrigger(L, sev, vel, corr);
+    const remHrs = estimateRemHours(pri);
+
+    return { ...L, sev, CS, vel, corr, health, api, pri, trig, remHrs };
+  });
+  render();
+}
+
+function render(){
+  const rows = [...computed].sort((a,b)=>b.api-a.api);
+
+  // Table
+  const tbody = document.getElementById("tbody");
+  tbody.innerHTML = "";
+  for (const r of rows){
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${r.area}</td>
+      <td>${r.loop} <span class="pill muted small">OE ${r.exposure}</span></td>
+      <td class="right"><b>${r.health.toFixed(1)}</b></td>
+      <td class="right">${r.api.toFixed(1)}</td>
+      <td><span class="pill">${r.pri}</span> <span class="pill muted">VI ${r.vel}</span> <span class="pill muted">CI ${r.corr}</span></td>
+      <td class="small">${r.trig}</td>
+      <td class="right">${r.r.pH.toFixed(2)} <span class="muted small">sev ${r.sev.pH}</span></td>
+      <td class="right">${r.r.iron.toFixed(2)} <span class="muted small">sev ${r.sev.iron}</span></td>
+      <td class="right">${r.r.turb.toFixed(1)} <span class="muted small">sev ${r.sev.turb}</span></td>
+      <td class="right">${r.r.cond.toFixed(0)} <span class="muted small">sev ${r.sev.cond}</span></td>
+      <td class="right">${r.r.inhib.toFixed(0)} <span class="muted small">sev ${r.sev.inhib}</span></td>
+      <td class="right">${r.r.dp} <span class="muted small">sev ${r.sev.filt}</span></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  // KPIs
+  const totalRem = rows.reduce((s,r)=>s+r.remHrs,0);
+  document.getElementById("remLoad").textContent = totalRem.toFixed(1);
+
+  const dist = {P1:0,P2:0,P3:0,P4:0};
+  rows.forEach(r=>dist[r.pri]++);
+  document.getElementById("dist").textContent = `${dist.P1}/${dist.P2}/${dist.P3}/${dist.P4}`;
+
+  const wsum = rows.reduce((s,r)=>s+OE_MULT[r.exposure],0);
+  const campus = rows.reduce((s,r)=>s + r.health*OE_MULT[r.exposure],0) / (wsum || 1);
+
+  document.getElementById("campusScore").textContent = campus.toFixed(1);
+  setMarker(campus);
+
+  const t = trendArrow(rows);
+  document.getElementById("trendArrow").textContent = t.sym;
+  document.getElementById("campusTrend").textContent = t.label;
+
+  // Focus panel
+  const gb = document.getElementById("groupBy").value;
+  const focus = document.getElementById("focusPanel");
+
+  if (gb === "campus"){
+    const top = rows.slice(0,5).map((r,i)=>`
+      <div style="margin:10px 0;">
+        <b>#${i+1} ${r.loop}</b> <span class="pill">${r.pri}</span><br/>
+        <span class="muted small">API <span class="mono">${r.api.toFixed(1)}</span> • Health ${r.health.toFixed(1)} • Trigger: ${r.trig}</span>
+      </div>
+    `).join("");
+    focus.innerHTML = `<div class="small muted">Top 5 attention items campus-wide</div>` + top;
+
+  } else if (gb === "area"){
+    const areas = {};
+    for (const r of rows){
+      if (!areas[r.area]) areas[r.area] = {area:r.area, w:0, health:0, P1:0,P2:0,P3:0,P4:0, rem:0};
+      const w = OE_MULT[r.exposure];
+      areas[r.area].w += w;
+      areas[r.area].health += r.health*w;
+      areas[r.area][r.pri] += 1;
+      areas[r.area].rem += r.remHrs;
+    }
+    const arr = Object.values(areas).map(a=>({ ...a, score: a.health/(a.w||1) }))
+      .sort((a,b)=>a.score-b.score);
+    focus.innerHTML = `<div class="small muted">Area roll-up (lowest score first)</div>` + arr.map(a=>`
+      <div style="margin:10px 0;">
+        <b>${a.area}</b> — Score <span class="mono">${a.score.toFixed(1)}</span><br/>
+        <span class="muted small">P1/P2/P3/P4 ${a.P1}/${a.P2}/${a.P3}/${a.P4} • Rem <span class="mono">${a.rem.toFixed(1)}h</span></span>
+      </div>
+    `).join("");
+
+  } else if (gb === "tech"){
+    const topN = rows.slice(0,8);
+    focus.innerHTML = `<div class="small muted">Tech Actions — ranked exception queue with recommended next steps</div>` + topN.map((r,i)=>{
+      const a = actionStack(r);
+      return `
+        <div class="card noShadow" style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <div>
+              <b>#${i+1} ${r.loop}</b> <span class="pill">${r.pri}</span>
+              <div class="small muted">Area: ${r.area} • API <span class="mono">${r.api.toFixed(1)}</span> • Health ${r.health.toFixed(1)} • OE ${r.exposure}</div>
+              <div class="small muted">Trigger: ${r.trig}</div>
+            </div>
+            <div class="small muted" style="text-align:right;">
+              Remediation est.: <span class="mono">${r.remHrs.toFixed(1)}h/mo</span><br/>
+              VI <span class="mono">${r.vel}</span> • CI <span class="mono">${r.corr}</span>
+            </div>
+          </div>
+          <div class="grid3" style="margin-top:10px;">
+            <div class="card noShadow">
+              <div class="small muted"><b>Immediate (0–72 hrs)</b></div>
+              <ul class="small">${a.immediate.map(x=>`<li>${x}</li>`).join("") || "<li>None</li>"}</ul>
+            </div>
+            <div class="card noShadow">
+              <div class="small muted"><b>This cycle (2–4 wks)</b></div>
+              <ul class="small">${a.cycle.map(x=>`<li>${x}</li>`).join("") || "<li>None</li>"}</ul>
+            </div>
+            <div class="card noShadow">
+              <div class="small muted"><b>Prevent recurrence</b></div>
+              <ul class="small">${a.preventive.map(x=>`<li>${x}</li>`).join("") || "<li>None</li>"}</ul>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => recalc());
+</script>
+</body>
+</html>
